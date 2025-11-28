@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Hero Academy - Grade 9 Unit 8</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Fonts (Optional fallback for serif) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Times New Roman"', 'Times', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Animation Utilities to match tailwindcss-animate */
+        .animate-in {
+            animation-duration: 0.5s;
+            animation-fill-mode: both;
+            opacity: 0;
+        }
+        
+        .fade-in {
+            animation-name: fadeIn;
+        }
+        
+        .slide-in-from-right {
+            animation-name: slideInFromRight;
+        }
+        
+        .zoom-in {
+            animation-name: zoomIn;
+        }
+        
+        .duration-500 { animation-duration: 500ms; }
+        .duration-700 { animation-duration: 700ms; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInFromRight {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Custom Scrollbar for textbook feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+    </style>
+</head>
+<body class="bg-[#e8e6e1] font-serif text-stone-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icon Components (Inline SVGs to replace lucide-react) ---
+        const IconBase = ({ children, className, size = 24 }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Activity = (props) => <IconBase {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></IconBase>;
+        const Moon = (props) => <IconBase {...props}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const AlertTriangle = (props) => <IconBase {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></IconBase>;
+        const Trophy = (props) => <IconBase {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17a5 5 0 0 0-3.88-2.5"/><path d="M14 14.66V17a5 5 0 0 1 3.88-2.5"/><path d="M18 2a2 2 0 0 1 2 2v4a8 8 0 0 1-8 8 8 8 0 0 1-8-8V4a2 2 0 0 1 2-2Z"/><path d="M10 2a2 2 0 0 1 2 2v1"/><path d="M14 2a2 2 0 0 0-2 2v1"/></IconBase>;
+        const RotateCcw = (props) => <IconBase {...props}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></IconBase>;
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        
+        // --- Main Component ---
+        function HealthHeroAcademy() {
+            const [gameState, setGameState] = useState('intro'); // intro, sleep, planning, workout, injury, assessment, results
+            const [player, setPlayer] = useState({
+                name: 'Student',
+                gender: 'male', // male or female for norms
+                energy: 50,
+                fitness: 0,
+                knowledge: 0,
+                score: 0
+            });
+
+            const [feedback, setFeedback] = useState('');
+            const [assessmentScore, setAssessmentScore] = useState({ pushups: 0, sitandreach: 0 });
+
+            // Textbook Data: 15-Year-Old Norms (Good Range) - Page 135
+            const norms = {
+                male: {
+                pushups: { min: 28, max: 34, label: '28-34 reps' },
+                sitandreach: { min: 1.3, max: 19.1, label: '1.3-19.1 cm' }
+                },
+                female: {
+                pushups: { min: 25, max: 30, label: '25-30 reps' },
+                sitandreach: { min: 1.8, max: 19.9, label: '1.8-19.9 cm' }
+                }
+            };
+
+            const updateStats = (stat, value) => {
+                setPlayer(prev => ({ ...prev, [stat]: Math.min(100, Math.max(0, prev[stat] + value)) }));
+            };
+
+            const handleStart = (gender) => {
+                setPlayer(prev => ({ ...prev, gender }));
+                setGameState('sleep');
+            };
+
+            // ---------------- GAME PHASES ----------------
+
+            const Intro = () => (
+                <div className="flex flex-col items-center justify-center space-y-8 text-center animate-in fade-in duration-700">
+                <div className="border-4 border-double border-stone-800 p-8 rounded-full bg-stone-100">
+                    <Activity size={64} className="text-stone-800" />
+                </div>
+                <div>
+                    <h1 className="text-5xl font-bold text-stone-900 tracking-tight mb-2">Health Hero Academy</h1>
+                    <div className="h-1 w-32 bg-stone-800 mx-auto"></div>
+                </div>
+                <p className="text-xl text-stone-700 max-w-lg italic leading-relaxed">
+                    "Development of the Physical Capacity for Health"
+                    <br/>
+                    <span className="text-sm not-italic text-stone-500 uppercase tracking-widest">Unit 8 • Grade 9 Curriculum</span>
+                </p>
+                
+                <div className="space-y-6 mt-8 p-8 bg-white border border-stone-300 shadow-inner rounded-sm max-w-lg w-full">
+                    <p className="font-bold text-stone-800 text-lg uppercase border-b border-stone-200 pb-2">Select Student Profile</p>
+                    <div className="flex gap-6 justify-center pt-2">
+                    <button onClick={() => handleStart('male')} className="flex-1 px-6 py-4 border-2 border-stone-800 hover:bg-stone-800 hover:text-white text-stone-800 font-bold transition-all uppercase tracking-wide cursor-pointer">
+                        Male Student (15y)
+                    </button>
+                    <button onClick={() => handleStart('female')} className="flex-1 px-6 py-4 border-2 border-stone-800 hover:bg-stone-800 hover:text-white text-stone-800 font-bold transition-all uppercase tracking-wide cursor-pointer">
+                        Female Student (15y)
+                    </button>
+                    </div>
+                </div>
+                </div>
+            );
+
+            const SleepPhase = () => (
+                <div className="space-y-8 animate-in slide-in-from-right duration-500">
+                <div className="flex items-center gap-4 text-stone-800 border-b-2 border-stone-800 pb-4">
+                    <Moon size={36} />
+                    <h2 className="text-3xl font-bold">Chapter 1: The Body Clock</h2>
+                </div>
+                
+                <div className="bg-[#f4f1ea] p-6 border-l-4 border-stone-800 shadow-sm">
+                    <p className="text-xl font-bold font-serif mb-2">Scenario: It is 11:30 PM.</p>
+                    <p className="text-lg text-stone-700 italic">
+                    Ref: Page 129 (Biological Clock Diagram)
+                    <br/>
+                    Question: Which organ is currently active to eliminate waste?
+                    </p>
+                </div>
+
+                <div className="space-y-4">
+                    <button 
+                    onClick={() => {
+                        setFeedback("Correct. Reference Page 129: 11 PM - 1 AM is Liver time.");
+                        updateStats('energy', 40);
+                        updateStats('knowledge', 20);
+                        setTimeout(() => setGameState('planning'), 2500);
+                    }}
+                    className="w-full p-5 bg-white border border-stone-400 hover:bg-stone-100 hover:border-stone-800 text-left transition-all group cursor-pointer"
+                    >
+                    <span className="font-bold text-xl mr-3 group-hover:underline">A.</span>
+                    <span className="text-lg">The Liver (Detoxification)</span>
+                    </button>
+
+                    <button 
+                    onClick={() => {
+                        setFeedback("Incorrect. The Lungs are active 3 AM - 5 AM.");
+                        updateStats('energy', -10);
+                        setTimeout(() => setGameState('planning'), 2500);
+                    }}
+                    className="w-full p-5 bg-white border border-stone-400 hover:bg-stone-100 hover:border-stone-800 text-left transition-all group cursor-pointer"
+                    >
+                    <span className="font-bold text-xl mr-3 group-hover:underline">B.</span>
+                    <span className="text-lg">The Lungs (Respiration)</span>
+                    </button>
+                </div>
+                {feedback && <div className="p-4 bg-stone-800 text-stone-100 italic border-l-4 border-amber-500 font-medium text-lg animate-pulse">{feedback}</div>}
+                </div>
+            );
+
+            const PlanningPhase = () => (
+                <div className="space-y-8 animate-in slide-in-from-right duration-500">
+                <div className="flex items-center gap-4 text-stone-800 border-b-2 border-stone-800 pb-4">
+                    <CheckCircle size={36} />
+                    <h2 className="text-3xl font-bold">Chapter 2: The "4-Enough" Planner</h2>
+                </div>
+
+                <p className="text-xl text-stone-700 leading-relaxed">
+                    To build physical capacity, one must adhere to the <strong>"4-Enough"</strong> principles found on Page 124. Evaluate the following training schedules:
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <button 
+                    onClick={() => {
+                        setFeedback("Observation: Lacks intensity and frequency.");
+                        updateStats('fitness', 5);
+                        setTimeout(() => setGameState('workout'), 2500);
+                    }}
+                    className="relative p-6 bg-white border-2 border-stone-200 hover:border-stone-800 text-left shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    >
+                    <div className="absolute top-0 right-0 bg-stone-200 px-3 py-1 text-xs font-bold uppercase tracking-wider">Option A</div>
+                    <div className="font-bold text-2xl mb-2 font-serif">Light Schedule</div>
+                    <p className="text-stone-600 italic">"Walk slowly once a week for 10 minutes."</p>
+                    </button>
+
+                    <button 
+                    onClick={() => {
+                        setFeedback("Observation: Meets all 4 principles (Hard, Long, Frequent, Satisfying).");
+                        updateStats('fitness', 30);
+                        updateStats('knowledge', 20);
+                        setTimeout(() => setGameState('workout'), 2500);
+                    }}
+                    className="relative p-6 bg-white border-2 border-stone-200 hover:border-stone-800 text-left shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    >
+                    <div className="absolute top-0 right-0 bg-stone-800 text-white px-3 py-1 text-xs font-bold uppercase tracking-wider">Option B</div>
+                    <div className="font-bold text-2xl mb-2 font-serif">Active Schedule</div>
+                    <p className="text-stone-600 italic">"Running 3-5 days/week for 30 mins until sweating."</p>
+                    </button>
+                </div>
+                {feedback && <div className="p-4 bg-stone-800 text-stone-100 italic border-l-4 border-amber-500 font-medium text-lg">{feedback}</div>}
+                </div>
+            );
+
+            const WorkoutPhase = () => (
+                <div className="space-y-8 animate-in slide-in-from-right duration-500">
+                <div className="flex items-center gap-4 text-red-800 border-b-2 border-red-800 pb-4">
+                    <AlertTriangle size={36} />
+                    <h2 className="text-3xl font-bold">Chapter 3: Injury Management</h2>
+                </div>
+
+                <div className="bg-red-50 p-6 border border-red-200 text-red-900 shadow-inner">
+                    <p className="text-xl font-bold mb-2">CRITICAL INCIDENT</p>
+                    <p className="text-lg font-serif">
+                    Subject has sustained an ankle sprain during activity.
+                    <br/>
+                    <strong>Protocol Required:</strong> Apply R.I.C.E. Principle (Page 127).
+                    </p>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                    <button 
+                    onClick={() => {
+                        setFeedback("Critical Error: Heat stimulates bleeding (Page 127).");
+                        updateStats('energy', -20);
+                        setTimeout(() => setGameState('assessment'), 2500);
+                    }}
+                    className="p-4 border-2 border-stone-300 hover:border-red-600 hover:text-red-700 hover:bg-red-50 text-left transition-all font-serif text-lg cursor-pointer"
+                    >
+                    1. Apply a hot towel immediately
+                    </button>
+                    <button 
+                    onClick={() => {
+                        setFeedback("Correct Action: 'R' stands for Rest.");
+                        updateStats('knowledge', 20);
+                        updateStats('fitness', 10); 
+                        setTimeout(() => setGameState('assessment'), 2500);
+                    }}
+                    className="p-4 border-2 border-stone-300 hover:border-green-600 hover:text-green-800 hover:bg-green-50 text-left transition-all font-serif text-lg font-bold cursor-pointer"
+                    >
+                    2. Stop activity and Rest immediately
+                    </button>
+                    <button 
+                    onClick={() => {
+                        setFeedback("Incorrect Sequence: Rest must precede elevation.");
+                        updateStats('energy', -10);
+                        setTimeout(() => setGameState('assessment'), 2500);
+                    }}
+                    className="p-4 border-2 border-stone-300 hover:border-stone-500 hover:bg-stone-50 text-left transition-all font-serif text-lg cursor-pointer"
+                    >
+                    3. Massage the area vigorously
+                    </button>
+                </div>
+                {feedback && <div className="p-4 bg-stone-800 text-stone-100 italic border-l-4 border-amber-500 font-medium text-lg">{feedback}</div>}
+                </div>
+            );
+
+            const AssessmentPhase = () => {
+                const currentNorms = norms[player.gender];
+                
+                const checkResult = () => {
+                let score = 0;
+                let msg = "";
+                
+                // Check pushups
+                if (assessmentScore.pushups >= currentNorms.pushups.min) {
+                    score += 50;
+                    msg += `Push-ups: SATISFACTORY (${assessmentScore.pushups} > ${currentNorms.pushups.min}). `;
+                } else {
+                    msg += `Push-ups: UNSATISFACTORY (Target: ${currentNorms.pushups.min}). `;
+                }
+
+                // Check sit and reach
+                if (assessmentScore.sitandreach >= currentNorms.sitandreach.min) {
+                    score += 50;
+                    msg += `Flexibility: SATISFACTORY.`;
+                } else {
+                    msg += `Flexibility: UNSATISFACTORY.`;
+                }
+
+                setFeedback(msg);
+                updateStats('score', score);
+                setTimeout(() => setGameState('results'), 4000);
+                };
+
+                return (
+                <div className="space-y-8 animate-in slide-in-from-right duration-500">
+                    <div className="flex items-center gap-4 text-stone-800 border-b-2 border-stone-800 pb-4">
+                    <Trophy size={36} />
+                    <h2 className="text-3xl font-bold">Chapter 4: The SATST Assessment</h2>
+                    </div>
+
+                    <p className="text-lg text-stone-600 italic">
+                    Compare results against standard norms for <strong>15-year-old {player.gender}s</strong> (Table 135).
+                    </p>
+
+                    <div className="bg-[#fffdf5] p-8 border-2 border-stone-300 shadow-md space-y-8 relative">
+                    <div className="absolute top-0 left-0 bg-stone-800 text-white px-4 py-1 text-sm font-bold tracking-widest uppercase">Official Record</div>
+                    
+                    {/* Pushups Input */}
+                    <div className="mt-4">
+                        <div className="flex justify-between items-end mb-2">
+                        <label className="text-xl font-bold text-stone-900 border-b border-stone-400 pb-1">
+                            Test 1: Push-ups (30 sec)
+                        </label>
+                        <span className="font-mono text-2xl text-stone-800 bg-stone-200 px-2">{assessmentScore.pushups}</span>
+                        </div>
+                        <input 
+                        type="range" 
+                        min="0" 
+                        max="50" 
+                        value={assessmentScore.pushups} 
+                        onChange={(e) => setAssessmentScore({...assessmentScore, pushups: parseInt(e.target.value)})}
+                        className="w-full h-1 bg-stone-300 rounded-none appearance-none cursor-pointer accent-stone-800"
+                        />
+                        <p className="text-sm text-stone-500 mt-1 italic text-right">Standard: {currentNorms.pushups.label}</p>
+                    </div>
+
+                    {/* Sit and Reach Input */}
+                    <div>
+                        <div className="flex justify-between items-end mb-2">
+                        <label className="text-xl font-bold text-stone-900 border-b border-stone-400 pb-1">
+                            Test 2: Sit and Reach (cm)
+                        </label>
+                        <span className="font-mono text-2xl text-stone-800 bg-stone-200 px-2">{assessmentScore.sitandreach}</span>
+                        </div>
+                        <input 
+                        type="range" 
+                        min="-10" 
+                        max="30" 
+                        value={assessmentScore.sitandreach} 
+                        onChange={(e) => setAssessmentScore({...assessmentScore, sitandreach: parseInt(e.target.value)})}
+                        className="w-full h-1 bg-stone-300 rounded-none appearance-none cursor-pointer accent-stone-800"
+                        />
+                        <p className="text-sm text-stone-500 mt-1 italic text-right">Standard: {currentNorms.sitandreach.label}</p>
+                    </div>
+
+                    <button 
+                        onClick={checkResult}
+                        className="w-full py-4 bg-stone-800 hover:bg-stone-700 text-white font-bold text-lg uppercase tracking-widest shadow-lg transition-all mt-4 border-2 border-transparent hover:border-stone-900 cursor-pointer"
+                    >
+                        Submit for Grading
+                    </button>
+                    </div>
+                    {feedback && <div className="p-4 bg-stone-800 text-stone-100 italic border-l-4 border-amber-500 font-medium text-lg">{feedback}</div>}
+                </div>
+                );
+            };
+
+            const ResultsPhase = () => (
+                <div className="text-center space-y-8 animate-in zoom-in duration-500">
+                <div className="border-b-4 border-double border-stone-800 pb-4 mb-8">
+                    <h2 className="text-4xl font-bold text-stone-900 uppercase tracking-widest">Final Report Card</h2>
+                    <p className="text-stone-500 italic mt-2">Physical Capacity Development Unit</p>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-0 max-w-lg mx-auto border-2 border-stone-800 bg-[#fffdf5]">
+                    <div className="p-6 border-r border-stone-800 text-center">
+                    <div className="text-xs text-stone-500 uppercase font-bold tracking-widest mb-2">Energy</div>
+                    <div className={`text-3xl font-bold font-serif ${player.energy > 50 ? 'text-green-800' : 'text-red-800'}`}>
+                        {player.energy}%
+                    </div>
+                    </div>
+                    <div className="p-6 border-r border-stone-800 text-center">
+                    <div className="text-xs text-stone-500 uppercase font-bold tracking-widest mb-2">Knowledge</div>
+                    <div className="text-3xl font-bold font-serif text-blue-900">{player.knowledge}</div>
+                    </div>
+                    <div className="p-6 text-center">
+                    <div className="text-xs text-stone-500 uppercase font-bold tracking-widest mb-2">Fitness</div>
+                    <div className="text-3xl font-bold font-serif text-stone-900">{player.score}</div>
+                    </div>
+                </div>
+
+                <div className="p-8 bg-stone-100 border border-stone-300 shadow-inner max-w-2xl mx-auto text-left relative">
+                    <div className="absolute -top-3 left-4 bg-stone-800 text-white px-2 py-0.5 text-xs font-bold uppercase">Instructor Comments</div>
+                    <p className="text-stone-800 font-serif text-lg leading-relaxed mt-2">
+                    {player.knowledge > 40 
+                        ? "Outstanding performance. The student demonstrates a comprehensive understanding of biological rhythms (Body Clock) and injury management protocols (R.I.C.E). Ready for advanced physical application." 
+                        : "Performance indicates a need for review. Specifically, please revisit pages 127 and 129. Remember: Detoxification occurs during deep sleep (11 PM), and acute injuries require ice, not heat."}
+                    </p>
+                </div>
+
+                <button 
+                    onClick={() => window.location.reload()} 
+                    className="flex items-center gap-2 mx-auto px-8 py-3 bg-stone-900 text-white hover:bg-stone-700 transition-colors uppercase font-bold tracking-widest text-sm cursor-pointer"
+                >
+                    <RotateCcw size={16} /> Retake Course
+                </button>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen flex flex-col items-center py-10 px-4 font-serif">
+                <div className="w-full max-w-4xl bg-[#fdfbf7] shadow-2xl overflow-hidden min-h-[700px] flex flex-col border border-stone-400">
+                    {/* Header Bar */}
+                    <div className="bg-[#2c3e50] text-stone-200 p-6 flex justify-between items-center border-b-4 border-[#e67e22] shadow-md">
+                    <div className="flex items-center gap-3">
+                        <BookOpen className="text-[#e67e22]" size={28} />
+                        <div className="flex flex-col">
+                        <span className="font-bold text-xl tracking-widest uppercase text-white">Health Education</span>
+                        <span className="text-xs text-stone-400 uppercase tracking-widest">Interactive Textbook • Grade 9</span>
+                        </div>
+                    </div>
+                    <div className="flex gap-6 text-sm font-mono border-l border-stone-600 pl-6">
+                        <div className="flex flex-col items-center">
+                            <span className="text-[10px] uppercase text-stone-400">Timeline</span>
+                            <span className="font-bold text-white">Day 1</span>
+                        </div>
+                        <div className="flex flex-col items-center">
+                            <span className="text-[10px] uppercase text-stone-400">Vitals</span>
+                            <span className={`font-bold ${player.energy > 50 ? 'text-green-400' : 'text-red-400'}`}>{player.energy}%</span>
+                        </div>
+                    </div>
+                    </div>
+
+                    {/* Main Game Area */}
+                    <div className="flex-1 p-12 flex flex-col justify-center relative">
+                        {/* Background Pattern */}
+                        <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#444 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
+                        
+                        <div className="relative z-10">
+                        {gameState === 'intro' && <Intro />}
+                        {gameState === 'sleep' && <SleepPhase />}
+                        {gameState === 'planning' && <PlanningPhase />}
+                        {gameState === 'workout' && <WorkoutPhase />}
+                        {gameState === 'assessment' && <AssessmentPhase />}
+                        {gameState === 'results' && <ResultsPhase />}
+                        </div>
+                    </div>
+
+                    {/* Footer Progress */}
+                    <div className="bg-stone-200 p-4 border-t border-stone-300">
+                    <div className="w-full bg-stone-300 h-1 mb-3">
+                        <div 
+                        className="bg-stone-800 h-full transition-all duration-700 ease-in-out"
+                        style={{ 
+                            width: gameState === 'intro' ? '5%' : 
+                                gameState === 'sleep' ? '20%' :
+                                gameState === 'planning' ? '40%' :
+                                gameState === 'workout' ? '60%' :
+                                gameState === 'assessment' ? '80%' : '100%'
+                        }}
+                        ></div>
+                    </div>
+                    <div className="flex justify-between text-[10px] text-stone-500 uppercase font-bold tracking-widest">
+                        <span>Intro</span>
+                        <span>Sleep</span>
+                        <span>Plan</span>
+                        <span>Train</span>
+                        <span>Test</span>
+                        <span>Report</span>
+                    </div>
+                    </div>
+                </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<HealthHeroAcademy />);
+    </script>
+</body>
+</html>
